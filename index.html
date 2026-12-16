@@ -45,17 +45,22 @@ input:focus,select:focus{outline:2px solid var(--ac);border-color:transparent}
 .rec b{display:block}.rec small{color:var(--mu)}.rec .no{color:var(--no);font-weight:700;font-size:13px}
 footer{text-align:center;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--bd);font-size:14px}
 footer a{color:var(--lk);text-decoration:none;font-weight:600}
-.receipt{background:#fff;color:#111;padding:26px 22px;border-radius:6px;font-size:15px;line-height:1.5}
-.receipt h2{font-size:22px;letter-spacing:.01em}
-.receipt .biz{margin:12px 0 8px}
-.receipt .rule{border:0;border-top:3px solid #2563eb;margin:8px 0 14px}
-.receipt .meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:16px}
-.receipt .meta .no{color:#d11a1a;font-weight:800;white-space:nowrap}
+.receipt{background:#fff;color:#111;border:2px solid #111;padding:14px 14px 18px;font-size:15px;line-height:1.35}
+.receipt .hd{text-align:center;margin-bottom:8px}
+.receipt h2{font-size:26px;font-weight:800;color:#0b1a5c;letter-spacing:-.01em;line-height:1.15;margin-bottom:4px}
+.receipt .hd div{font-weight:700;font-size:15px}
+.receipt .line{border:0;border-top:3px solid #111;margin:10px 0}
+.receipt .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:14.5px}
+.receipt .full{grid-column:1/-1}
+.receipt .l{font-weight:800}
+.receipt .v{font-weight:600}
 .receipt table{width:100%;border-collapse:collapse}
-.receipt th{text-align:left;padding:8px 6px;border-bottom:1px solid #ccc;font-size:14px}
-.receipt td{padding:9px 6px;border-bottom:1px solid #ccc;vertical-align:top;font-size:14px}
-.receipt .tot{text-align:right;font-weight:800;font-size:19px;margin:14px 0 12px}
-.receipt .ctr{text-align:center;margin-top:12px;font-style:italic}
+.receipt th{text-align:left;font-weight:800;padding:6px 0;font-size:14px;border-bottom:3px solid #111}
+.receipt td{padding:8px 0;vertical-align:top;font-size:13px;font-weight:600}
+.receipt .c{text-align:center}.receipt .n{text-align:right;white-space:nowrap}
+.receipt .gt{display:flex;justify-content:space-between;gap:10px;font-size:22px;font-weight:800;margin-top:12px}
+.receipt .pay{margin-top:6px;font-size:14px}
+.receipt .ctr{text-align:center;margin-top:18px;font-style:italic;font-weight:600;color:#0b1a5c}
 .top .btn.r{margin-left:auto}
 .pbar{display:flex;justify-content:center;margin-top:72px;padding-bottom:16px}
 .pbar .btn{width:auto;margin:0;padding:14px 34px}
@@ -80,6 +85,10 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 
   <section id="gen" hidden>
     <div class="top"><button class="back" onclick="go('')" aria-label="Back">&#8249;</button><h2>Generate receipt</h2></div>
+    <div class="box">
+      <h3>Agent</h3>
+      <label for="ag">Agent name</label><input id="ag" placeholder="Seller serving the customer" autocomplete="off">
+    </div>
     <div class="box">
       <h3>Customer details</h3>
       <label for="cn">Name</label><input id="cn" placeholder="e.g. ESTHER MUDUWA" autocomplete="off" autocapitalize="characters">
@@ -161,16 +170,20 @@ function generate(){
   if(!name||!phone)return $('err').textContent='Enter the customer name and contact.';
   if(!phones.length)return $('err').textContent='Add at least one phone model.';
   const d=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  const r={id:Date.now(),no:nextNo(),name,phone,date:d,pay:$('pay').value,items:phones.map(x=>({...x}))};
+  const agent=$('ag').value.trim();try{localStorage.setItem('gpc_agent',agent)}catch(e){}
+  const r={id:Date.now(),no:nextNo(),name,phone,date:d,time:new Date().toTimeString().slice(0,5),agent,pay:$('pay').value,items:phones.map(x=>({...x}))};
   const all=load();all.push(r);
   if(!save(all))return $('err').textContent='Could not save on this device. Free some storage and try again.';
   phones=[];['cn','cp'].forEach(i=>$(i).value='');$('pay').selectedIndex=0;$('err').textContent='';drawPhones();
   go('r/'+r.id);
 }
+const m2=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):d;
+const noTxt=r=>r.no.replace('RCT-','#');
 function receiptHTML(r){
-  const tot=r.items.reduce((a,x)=>a+x.price,0);
-  const rows=r.items.map(x=>`<tr><td>${esc(x.n)}${x.sn?'<br><b>S/N: '+esc(x.sn)+'</b>':''}</td><td>1</td><td>${money(x.price)}</td><td>${money(x.price)}</td></tr>`).join('');
-  return`<div class="receipt"><h2>GENTLE PHONE CENTER</h2><div class="biz">MBALE, NAKALOKE<br>+256 779634018</div><hr class="rule"><div class="meta"><div>Customer: <b>${esc(r.name.toUpperCase())}</b><br>Phone: ${esc(r.phone)}<br>Date: ${esc(r.date)}</div><div class="no">${esc(r.no)}</div></div><table><tr><th>Item / Serial</th><th>Qty</th><th>Price</th><th>Total</th></tr>${rows}</table><div class="tot">Total: ${money(tot)}</div><div>Payment: ${esc(r.pay)}</div><p class="ctr">Goods once sold are not returnable</p></div>`;
+  const tot=r.items.reduce((a,x)=>a+x.price,0),dots='..........';
+  const rows=r.items.map(x=>`<tr><td>${esc(x.n)}${x.sn?'<br>'+esc(x.sn):''}</td><td class="c">1 PC(s)</td><td class="n">${m2(x.price)}</td><td class="n">${m2(x.price)}</td></tr>`).join('');
+  return`<div class="receipt"><div class="hd"><h2>Gentle Phone Center</h2><div>Address: Mbale, Nakaloke</div><div>Tel: +256 779634018</div></div><hr class="line"><div class="grid"><div><span class="l">Rcpt_No.</span> <span class="v">${esc(noTxt(r))}</span></div><div><span class="l">Date</span> <span class="v">${esc(fd(r.date))}</span></div><div><span class="l">Time.</span> <span class="v">${esc(r.time||dots)}</span></div><div><span class="l">Agent</span> <span class="v">${r.agent?esc(r.agent):dots}</span></div><div class="full"><span class="l">Names</span> <span class="v">${esc(r.name.toUpperCase())}</span></div><div class="full"><span class="l">Phone No</span> <span class="v">${esc(r.phone)}</span></div></div><hr class="line"><table><tr><th>Items</th><th class="c">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>${rows}</table><hr class="line" style="margin-top:0"><div class="gt"><span>Gross_Total:</span><span>${m2(tot)}</span></div><div class="pay"><span class="l">Payment:</span> <span class="v">${esc(r.pay)}</span></div><p class="ctr">Goods Once Sold Cannot Be Re-Accepted !</p></div>`;
 }
 function renderView(id){
   const r=load().find(x=>x.id==id);
@@ -179,7 +192,7 @@ function renderView(id){
 }
 function renderList(){
   const a=load().slice().reverse();
-  $('rows').innerHTML=a.length?a.map(r=>`<div class="rec" onclick="go('r/${r.id}')"><div><b>${esc(r.name.toUpperCase())}</b><small>${esc(r.date)} &middot; ${esc(r.items.map(x=>x.n).join(', '))}</small></div><div style="text-align:right"><div class="no">${esc(r.no)}</div><small>${money(r.items.reduce((s,x)=>s+x.price,0))}</small></div></div>`).join(''):'<p class="empty">No receipts yet. Generate your first receipt.</p>';
+  $('rows').innerHTML=a.length?a.map(r=>`<div class="rec" onclick="go('r/${r.id}')"><div><b>${esc(r.name.toUpperCase())}</b><small>${esc(r.date)} &middot; ${esc(r.items.map(x=>x.n).join(', '))}</small></div><div style="text-align:right"><div class="no">${esc(noTxt(r))}</div><small>${money(r.items.reduce((s,x)=>s+x.price,0))}</small></div></div>`).join(''):'<p class="empty">No receipts yet. Generate your first receipt.</p>';
   $('list').hidden=false;
 }
 (function(){
@@ -201,6 +214,7 @@ function renderList(){
   no.onclick=()=>{later=true;box.hidden=true};
   yes.onclick=async()=>{if(!ev)return;box.hidden=true;ev.prompt();try{await ev.userChoice}catch(e){}ev=null};
 })();
+try{$('ag').value=localStorage.getItem('gpc_agent')||''}catch(e){}
 route();
 </script>
 </body>
