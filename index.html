@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f8fd">
+<script>try{if(localStorage.getItem('gpc_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<title>Gentle Phone Center | Electronic Receipts</title>
+<style>
+:root{color-scheme:light;--bg:#f5f8fd;--card:#ffffff;--card2:#eef3fb;--bd:#d6e0f0;--tx:#0f1b33;--mu:#46587a;--ac:#2563eb;--bad:#d11a1a;--in:#ffffff;--no:#d11a1a;--lk:#1d5fe0;--rb:#f0b8bd}
+html[data-theme="dark"]{color-scheme:dark;--bg:#050b18;--card:#0e1a33;--card2:#142446;--bd:#1f3157;--tx:#f1f5fb;--mu:#9fb0cc;--bad:#f87171;--in:#091226;--no:#fca5a5;--lk:#60a5fa;--rb:#5b2a33}
+.bar{width:min(560px,100%);margin:0 auto;padding:12px 16px 0;display:flex;justify-content:flex-end}
+.theme{width:42px;height:42px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px;cursor:pointer}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;width:min(560px,100%);margin:0 auto;padding:22px 16px}
+h1{font-size:26px;letter-spacing:.02em;text-align:center}
+.sub{text-align:center;color:var(--mu);letter-spacing:.22em;font-size:12px;font-weight:700;margin:6px 0 26px}
+.menu{display:grid;gap:14px}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:22px 20px;color:var(--tx);text-align:left;font:inherit;cursor:pointer;display:block;width:100%}
+.tile b{display:block;font-size:19px;margin-bottom:4px}.tile span{color:var(--mu);font-size:14px}
+.tile:active,.btn:active{transform:scale(.99)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top h2{font-size:21px}
+.back{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:12px;width:42px;height:42px;font-size:20px;cursor:pointer}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
+.box h3{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 5px}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font:inherit;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--ac);border-color:transparent}
+.btn{border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--ac);color:#fff;width:100%;margin-top:14px}
+.btn.g{background:var(--card2);border:1px solid var(--bd);color:var(--tx)}
+.btn.r{background:none;border:1px solid var(--rb);color:var(--bad);width:auto;margin:0;padding:8px 12px;font-size:13px}
+.row{display:flex;gap:10px}.row .btn{margin-top:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px}
+.item small{display:block;color:var(--mu)}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:18px}
+.empty{color:var(--mu);text-align:center;padding:30px 0}
+.rec{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.rec b{display:block}.rec small{color:var(--mu)}.rec .no{color:var(--no);font-weight:700;font-size:13px}
+footer{text-align:center;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--bd);font-size:14px}
+footer a{color:var(--lk);text-decoration:none;font-weight:600}
+.receipt{background:#fff;color:#111;padding:26px 22px;border-radius:6px;font-size:15px;line-height:1.5}
+.receipt h2{font-size:22px;letter-spacing:.01em}
+.receipt .biz{margin:12px 0 8px}
+.receipt .rule{border:0;border-top:3px solid #2563eb;margin:8px 0 14px}
+.receipt .meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:16px}
+.receipt .meta .no{color:#d11a1a;font-weight:800;white-space:nowrap}
+.receipt table{width:100%;border-collapse:collapse}
+.receipt th{text-align:left;padding:8px 6px;border-bottom:1px solid #ccc;font-size:14px}
+.receipt td{padding:9px 6px;border-bottom:1px solid #ccc;vertical-align:top;font-size:14px}
+.receipt .tot{text-align:right;font-weight:800;font-size:19px;margin:14px 0 12px}
+.receipt .ctr{text-align:center;margin-top:12px;font-style:italic}
+.top .btn.r{margin-left:auto}
+.pbar{display:flex;justify-content:center;margin-top:72px;padding-bottom:16px}
+.pbar .btn{width:auto;margin:0;padding:14px 34px}
+[hidden]{display:none!important}
+@media print{body{background:#fff}body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;width:100%;border-radius:0;padding:24px 28px}}
+</style>
+</head>
+<body>
+<div class="bar"><button id="themeBtn" class="theme" type="button"></button></div>
+<main>
+  <section id="home">
+    <h1>GENTLE PHONE CENTER</h1>
+    <p class="sub">ELECTRONIC RECEIPTS</p>
+    <div class="menu">
+      <button class="tile" onclick="go('gen')"><b>Generate receipt</b><span>Add customer and phone details</span></button>
+      <button class="tile" onclick="go('list')"><b>Receipts</b><span id="count">All receipts saved on this device</span></button>
+    </div>
+  </section>
+
+  <section id="gen" hidden>
+    <div class="top"><button class="back" onclick="go('')" aria-label="Back">&#8249;</button><h2>Generate receipt</h2></div>
+    <div class="box">
+      <h3>Customer details</h3>
+      <label for="cn">Name</label><input id="cn" placeholder="e.g. ESTHER MUDUWA" autocomplete="off" autocapitalize="characters">
+      <label for="cp">Contact</label><input id="cp" type="tel" inputmode="tel" placeholder="07..." autocomplete="off">
+    </div>
+    <div class="box">
+      <h3>Phone</h3>
+      <div id="plist"></div>
+      <button class="btn g" id="addBtn" onclick="togglePhone(true)">+ Add phone model</button>
+      <div id="pform" hidden>
+        <label for="pn">Phone name</label><input id="pn" placeholder="e.g. Samsung A08 64/4GB" autocomplete="off">
+        <label for="pp">Selling price (UGX)</label><input id="pp" type="number" inputmode="numeric" min="1" placeholder="785000">
+        <label for="ps">Serial number (up to 16 digits)</label><input id="ps" inputmode="numeric" maxlength="16" placeholder="351980970962542" autocomplete="off">
+        <div class="row"><button class="btn g" onclick="togglePhone(false)">Cancel</button><button class="btn" onclick="addPhone()">Add to receipt</button></div>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Payment</h3>
+      <select id="pay"><option>cash</option><option>mobile money</option><option>card</option></select>
+    </div>
+    <div class="err" id="err"></div>
+    <button class="btn" onclick="generate()">Generate receipt</button>
+  </section>
+
+  <section id="list" hidden>
+    <div class="top"><button class="back" onclick="go('')" aria-label="Back">&#8249;</button><h2>Receipts</h2></div>
+    <div id="rows"></div>
+  </section>
+
+  <section id="view" hidden>
+    <div class="top"><button class="back" onclick="go('list')" aria-label="Back">&#8249;</button><h2>Receipt</h2><button class="btn r" id="delBtn">Delete</button></div>
+    <div id="rcpt"></div>
+    <div class="pbar"><button class="btn" onclick="window.print()">Print / Save PDF</button></div>
+  </section>
+</main>
+<footer><a href="https://www.yefsatech.online" target="_blank" rel="noopener noreferrer">Powered by YefsaTech</a></footer>
+
+<script>
+const $=id=>document.getElementById(id),KEY='gpc_receipts_v1',NEXT='gpc_next_v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'UGX '+Number(n).toLocaleString('en-US');
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
+let phones=[];
+
+function go(v){location.hash=v?'#'+v:'#'}
+function route(){
+  const h=location.hash.slice(1),[p,id]=h.split('/');
+  ['home','gen','list','view'].forEach(s=>$(s).hidden=true);
+  if(p==='gen')$('gen').hidden=false;
+  else if(p==='list')renderList();
+  else if(p==='r'&&load().some(r=>r.id==id))renderView(id);
+  else{$('home').hidden=false;const n=load().length;$('count').textContent=n?n+' saved on this device':'All receipts saved on this device'}
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+function togglePhone(open){
+  $('pform').hidden=!open;$('addBtn').hidden=open;
+  if(open){$('pn').focus()}else{['pn','pp','ps'].forEach(i=>$(i).value='')}
+}
+$('ps').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,16)});
+function addPhone(){
+  const n=$('pn').value.trim(),p=Math.round(+$('pp').value),s=$('ps').value.replace(/\D/g,'').slice(0,16);
+  if(!n||!(p>0)){$('err').textContent='Enter the phone name and a selling price.';return}
+  phones.push({n,price:p,sn:s});$('err').textContent='';togglePhone(false);drawPhones();
+}
+function drawPhones(){
+  $('plist').innerHTML=phones.map((x,i)=>`<div class="item"><div><b>${esc(x.n)}</b><small>${money(x.price)}${x.sn?' &middot; S/N '+esc(x.sn):''}</small></div><button class="btn r" onclick="phones.splice(${i},1);drawPhones()">Remove</button></div>`).join('');
+}
+function nextNo(){let n=+localStorage.getItem(NEXT)||1;const used=new Set(load().map(r=>r.no));while(used.has('RCT-'+String(n).padStart(6,'0')))n++;try{localStorage.setItem(NEXT,n+1)}catch(e){}return'RCT-'+String(n).padStart(6,'0')}
+function generate(){
+  const name=$('cn').value.trim(),phone=$('cp').value.trim();
+  if(!name||!phone)return $('err').textContent='Enter the customer name and contact.';
+  if(!phones.length)return $('err').textContent='Add at least one phone model.';
+  const d=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const r={id:Date.now(),no:nextNo(),name,phone,date:d,pay:$('pay').value,items:phones.map(x=>({...x}))};
+  const all=load();all.push(r);
+  if(!save(all))return $('err').textContent='Could not save on this device. Free some storage and try again.';
+  phones=[];['cn','cp'].forEach(i=>$(i).value='');$('pay').selectedIndex=0;$('err').textContent='';drawPhones();
+  go('r/'+r.id);
+}
+function receiptHTML(r){
+  const tot=r.items.reduce((a,x)=>a+x.price,0);
+  const rows=r.items.map(x=>`<tr><td>${esc(x.n)}${x.sn?'<br><b>S/N: '+esc(x.sn)+'</b>':''}</td><td>1</td><td>${money(x.price)}</td><td>${money(x.price)}</td></tr>`).join('');
+  return`<div class="receipt"><h2>GENTLE PHONE CENTER</h2><div class="biz">MBALE, NAKALOKE<br>+256 779634018</div><hr class="rule"><div class="meta"><div>Customer: <b>${esc(r.name.toUpperCase())}</b><br>Phone: ${esc(r.phone)}<br>Date: ${esc(r.date)}</div><div class="no">${esc(r.no)}</div></div><table><tr><th>Item / Serial</th><th>Qty</th><th>Price</th><th>Total</th></tr>${rows}</table><div class="tot">Total: ${money(tot)}</div><div>Payment: ${esc(r.pay)}</div><p class="ctr">Goods once sold are not returnable</p></div>`;
+}
+function renderView(id){
+  const r=load().find(x=>x.id==id);
+  $('rcpt').innerHTML=receiptHTML(r);$('view').hidden=false;
+  $('delBtn').onclick=()=>{if(confirm('Delete receipt '+r.no+' from this device? This cannot be undone.')){save(load().filter(x=>x.id!=id));go('list')}};
+}
+function renderList(){
+  const a=load().slice().reverse();
+  $('rows').innerHTML=a.length?a.map(r=>`<div class="rec" onclick="go('r/${r.id}')"><div><b>${esc(r.name.toUpperCase())}</b><small>${esc(r.date)} &middot; ${esc(r.items.map(x=>x.n).join(', '))}</small></div><div style="text-align:right"><div class="no">${esc(r.no)}</div><small>${money(r.items.reduce((s,x)=>s+x.price,0))}</small></div></div>`).join(''):'<p class="empty">No receipts yet. Generate your first receipt.</p>';
+  $('list').hidden=false;
+}
+(function(){
+  const root=document.documentElement,b=$('themeBtn'),m=document.querySelector('meta[name=theme-color]');
+  function apply(d){if(d)root.dataset.theme='dark';else delete root.dataset.theme;m.setAttribute('content',d?'#050b18':'#f5f8fd');b.textContent=d?'\u2600':'\u263E';b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme')}
+  apply(root.dataset.theme==='dark');
+  b.onclick=()=>{const d=root.dataset.theme!=='dark';apply(d);try{localStorage.setItem('gpc_theme',d?'dark':'light')}catch(e){}};
+})();
+route();
+</script>
+</body>
+</html>
