@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f8fd">
+<meta name="theme-color" content="#0A1634">
 <meta name="description" content="Gentle Phone Center sales, stock, agent commissions and electronic receipts.">
 <link rel="canonical" href="https://gpc.yefsatech.online/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GPC Receipts">
-<script>try{if(localStorage.getItem('gpc_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('gpc_theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <title>Gentle Phone Center | Electronic Receipts</title>
 <style>
 :root{color-scheme:light;--bg:#f5f8fd;--card:#fff;--card2:#eef3fb;--bd:#d6e0f0;--tx:#0f1b33;--mu:#46587a;--ac:#2563eb;--bad:#d11a1a;--in:#fff;--no:#d11a1a;--lk:#1d5fe0;--rb:#f0b8bd}
@@ -21,7 +21,7 @@ html[data-theme="dark"]{color-scheme:dark;--bg:#050b18;--card:#0e1a33;--card2:#1
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
 .hd2{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
 .hd2 b{font-size:14px;letter-spacing:.06em}
-.theme{width:42px;height:42px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px;cursor:pointer}
+.theme{width:36px;height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);cursor:pointer;display:grid;place-items:center;flex:none}.theme svg{width:18px;height:18px;display:block}
 .bk{position:fixed;inset:0;background:rgba(5,11,24,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
 .dr{position:fixed;top:0;bottom:0;left:0;width:min(280px,82%);background:var(--card);z-index:50;transform:translateX(-100%);transition:transform .2s;padding:calc(16px + env(safe-area-inset-top)) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow:auto}
 body.open .bk{opacity:1;pointer-events:auto}body.open .dr{transform:none}
@@ -252,10 +252,18 @@ function payAg(id){
 }
 
 (function(){
-  const root=document.documentElement,b=$('themeBtn'),m=document.querySelector('meta[name=theme-color]');
-  function apply(d){if(d)root.dataset.theme='dark';else delete root.dataset.theme;m.setAttribute('content',d?'#050b18':'#f5f8fd');b.textContent=d?'\u2600':'\u263E';b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme')}
-  apply(root.dataset.theme==='dark');
-  b.onclick=()=>{const d=root.dataset.theme!=='dark';apply(d);try{localStorage.setItem('gpc_theme',d?'dark':'light')}catch(e){}};
+  const root=document.documentElement,b=$('themeBtn'),meta=document.querySelector('meta[name=theme-color]');
+  const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  function apply(t){
+    root.dataset.theme=t;
+    meta.setAttribute('content',t==='light'?'#FFFFFF':'#0A1634');
+    b.innerHTML=t==='light'?MOON:SUN;
+    b.setAttribute('aria-label',t==='light'?'Switch to dark theme':'Switch to light theme');
+    b.setAttribute('title',t==='light'?'Switch to dark theme':'Switch to light theme');
+  }
+  apply(root.dataset.theme==='light'?'light':'dark');
+  b.onclick=()=>{const t=root.dataset.theme==='light'?'dark':'light';apply(t);try{localStorage.setItem('gpc_theme',t)}catch(e){}};
 })();
 (function(){
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
