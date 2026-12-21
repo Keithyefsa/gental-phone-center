@@ -76,6 +76,17 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 .install{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 24px));z-index:90;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:0 14px 34px rgba(5,11,24,.28)}
 .install img{border-radius:10px}.install .tx{flex:1;min-width:150px}.install .tx b{display:block}.install .tx span{color:var(--mu);font-size:13px}
 .install .ia{display:flex;gap:8px;margin-left:auto}.install .btn{width:auto;margin:0;padding:10px 16px}
+.top .btn.sm{margin-left:auto}
+.ld{position:fixed;inset:0;z-index:100;display:grid;place-items:center;align-content:center;background:var(--bg);opacity:.97}
+.ld p{font-size:22px;font-weight:600;text-align:center;margin-bottom:18px}
+.ld .bar{width:min(320px,72vw);height:6px;border-radius:99px;background:var(--bd);overflow:hidden}
+.ld .bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#38bdf8);animation:ldm 1.1s ease-in-out infinite}
+@keyframes ldm{0%{transform:translateX(-100%)}100%{transform:translateX(240%)}}
+@media (prefers-reduced-motion:reduce){.ld .bar i{animation:none;width:100%;opacity:.75}}
+.sheet{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.sbk{position:absolute;inset:0;background:rgba(5,11,24,.6)}
+.sp{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.sh h2{font-size:20px}
 [hidden]{display:none!important}
 @media print{body{background:#fff}.hd2,.dr,.bk,.pbar,footer,.install,.top,.noprint{display:none!important}main{padding:0}}
 </style>
@@ -84,6 +95,8 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 <header class="hd2"><button id="mb" class="theme" type="button" aria-label="Open menu" onclick="drawer(1)" hidden>&#9776;</button><b>GENTLE PHONE CENTER</b><button id="themeBtn" class="theme" type="button"></button></header>
 <div class="bk" onclick="drawer(0)"></div><nav class="dr" id="dr" aria-label="Menu"></nav>
 <main id="app"></main>
+<div class="ld" id="ld" role="status" aria-live="polite"><div><p>Loading...</p><div class="bar"><i></i></div></div></div>
+<div class="sheet" id="sheet" hidden><div class="sbk" onclick="closeSheet()"></div><div class="sp" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="sh"><h2 id="sht"></h2><button class="back" type="button" onclick="closeSheet()" aria-label="Close">&times;</button></div><div id="shb"></div></div></div>
 <div class="install" id="install" role="dialog" aria-label="Install app" hidden>
   <img src="icon.svg" alt="" width="44" height="44">
   <div class="tx"><b>Install Gentle Phone Center</b><span id="installTxt">Add the app to your home screen for quick access.</span></div>
@@ -98,13 +111,15 @@ let DB={owner:null,agents:[],stock:[],pays:[]},RDATA=[],NEXTNO=1,saveChain=Promi
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'UGX '+Number(n).toLocaleString('en-US'),m2=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):d,noTxt=r=>r.no.replace('RCT-','#');
-async function api(path,method='GET',body){const h={};if(body)h['Content-Type']='application/json';if(API_TOKEN)h.Authorization='Bearer '+API_TOKEN;let r;try{r=await fetch(API+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('Cannot connect to GPC. Check your internet connection.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed ('+r.status+')');return j}
+async function api(path,method='GET',body){loading(1);try{return await api0(path,method,body)}finally{loading(-1)}}
+async function api0(path,method,body){const h={};if(body)h['Content-Type']='application/json';if(API_TOKEN)h.Authorization='Bearer '+API_TOKEN;let r;try{r=await fetch(API+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('Cannot connect to GPC. Check your internet connection.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed ('+r.status+')');return j}
 function applyState(state,version=STATE_VERSION){DB={owner:null,agents:[],stock:[],pays:[],...(state||{})};RDATA=Array.isArray(state?.receipts)?state.receipts:[];NEXTNO=Number(state?.next_no||1);STATE_VERSION=Number(version||1)}
 function snapshot(){return {...DB,receipts:RDATA,next_no:NEXTNO}}
 function queueSave(){if(!API_TOKEN)return true;lastSaveError=null;saveChain=saveChain.then(async()=>{const payload={...snapshot(),_version:STATE_VERSION};const result=await api('/api/gpc/state','PUT',payload);STATE_VERSION=Number(result.version||STATE_VERSION+1)}).catch(e=>{lastSaveError=e;if(!saveErrorShown){saveErrorShown=true;alert('GPC could not save to Neon: '+e.message)} });return true}
 const saveDB=()=>queueSave();
 const R=()=>RDATA,saveR=a=>{RDATA=a;return true};
 async function loadRemoteState(){const r=await api('/api/gpc/state');applyState(r.state,r.version);me=r.actor?.kind==='owner'?'owner':r.actor?.id; if(me!==null&&me!==undefined)sessionStorage.setItem('gpc_me',me)}
+const agn=r=>!r.agent||r.agent==='Owner'?'Admin':r.agent;
 const uid=()=>Date.now()*1000+Math.floor(Math.random()*1e3);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const tot=r=>r.items.reduce((s,x)=>s+x.price,0),age=s=>(Date.now()-(s.at||s.added))/864e5;
@@ -119,8 +134,13 @@ function out(){sessionStorage.removeItem('gpc_me');sessionStorage.removeItem('gp
 function drawer(o){document.body.classList.toggle('open',!!o)}
 function page(t,b,x){$('app').innerHTML=`<div class="top"><h2>${t}</h2>${x||''}</div>`+b}
 
+let LD=0,ldT=null;
+function loading(d){LD=Math.max(0,LD+d);const e=$('ld');if(LD>0){if(e.hidden&&!ldT)ldT=setTimeout(()=>{ldT=null;if(LD>0)e.hidden=false},120)}else{clearTimeout(ldT);ldT=null;e.hidden=true}}
+function openSheet(t,h){$('sht').textContent=t;$('shb').innerHTML=h;$('sheet').hidden=false;const i=$('shb').querySelector('input');if(i)i.focus()}
+function closeSheet(){$('sheet').hidden=true;$('shb').innerHTML=''}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function route(){
-  drawer(0);const mb=$('mb');
+  drawer(0);closeSheet();const mb=$('mb');
   if(!me){mb.hidden=true;$('dr').innerHTML='';return loginView()}
   if(!O()&&!(ag()&&ag().on)){out();return}
   mb.hidden=false;
@@ -128,63 +148,67 @@ function route(){
   const V={stock:vStock,sale:vSale,sales:vSales,com:vCom,agents:O()?vAgents:vDash,r:()=>vRcpt(id)};
   (V[p]||vDash)();window.scrollTo(0,0);
   const M=O()?[['','Dashboard'],['stock','Stock'],['agents','Agents'],['sale','New sale'],['sales','Sales register'],['com','Commissions']]:[['','Dashboard'],['stock','My stock'],['sale','New sale'],['sales','My sales'],['com','My commission']];
-  $('dr').innerHTML=`<div class="me">Signed in as <b>${O()?'Owner':esc(ag().name)}</b></div>`+M.map(([h,t])=>`<a class="${(p||'')===h?'on':''}" onclick="go('${h}')">${t}</a>`).join('')+'<button class="btn g" onclick="out()">Sign out</button>';
+  $('dr').innerHTML=`<div class="me">Signed in as <b>${O()?'Admin':esc(ag().name)}</b>${O()&&DB.admin?'<br><small>'+esc(DB.admin.user)+(DB.admin.email?' &middot; '+esc(DB.admin.email):'')+'</small>':''}</div>`+M.map(([h,t])=>`<a class="${(p||'')===h?'on':''}" onclick="go('${h}')">${t}</a>`).join('')+'<button class="btn g" onclick="out()">Sign out</button>';
 }
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&['lu','lp','lp2'].includes(e.target.id))doLogin()});
 
 function loginView(){
   const f=!GPC_INITIALIZED;
-  $('app').innerHTML=`<h1>GENTLE PHONE CENTER</h1><p class="sub">${f?'SET UP OWNER ACCESS':'SIGN IN'}</p><div class="box">${f?'<p class="mu">Create the owner password. You will sign in with the username <b>owner</b>.</p>':'<label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="none">'}<label for="lp">${f?'New password (8+ characters)':'Password'}</label><input id="lp" type="password" autocomplete="${f?'new-password':'current-password'}">${f?'<label for="lp2">Confirm password</label><input id="lp2" type="password" autocomplete="new-password">':''}<label class="chk"><input type="checkbox" onchange="['lp','lp2'].forEach(i=>{const e=$(i);if(e)e.type=this.checked?'text':'password'})">Show password</label><div class="err" id="err" role="alert"></div><button class="btn" onclick="doLogin()">${f?'Create password':'Sign in'}</button></div>`;
+  $('app').innerHTML=`<h1>GENTLE PHONE CENTER</h1><p class="sub">${f?'SET UP ADMIN ACCESS':'SIGN IN'}</p><div class="box">${f?'<p class="mu">Create the admin account. You can sign in with this username or email.</p><label for="lu">Username</label><input id="lu" value="admin" autocomplete="username" autocapitalize="none"><label for="le">Email (optional)</label><input id="le" type="email" autocomplete="email" autocapitalize="none">':'<label for="lu">Username / email</label><input id="lu" autocomplete="username" autocapitalize="none">'}<label for="lp">${f?'New password (8+ characters)':'Password'}</label><input id="lp" type="password" autocomplete="${f?'new-password':'current-password'}">${f?'<label for="lp2">Confirm password</label><input id="lp2" type="password" autocomplete="new-password">':''}<label class="chk"><input type="checkbox" onchange="['lp','lp2'].forEach(i=>{const e=$(i);if(e)e.type=this.checked?'text':'password'})">Show password</label><div class="err" id="err" role="alert"></div><button class="btn" onclick="doLogin()">${f?'Create admin account':'Sign in'}</button></div>`;
 }
 async function doLogin(){
   const p=$('lp').value,setup=!GPC_INITIALIZED;
   if(p.length<8)return err('Password must contain at least 8 characters.');
   if(setup&&p!==$('lp2').value)return err('Enter the same password twice.');
-  const username=setup?'owner':$('lu').value.trim().toLowerCase();
+  const body={username:$('lu').value.trim().toLowerCase(),password:p,setup_owner:setup};
+  if(setup)body.email=$('le').value.trim().toLowerCase();
   try{
-    const result=await api('/api/gpc/login','POST',{username,password:p,setup_owner:setup});
+    const result=await api('/api/gpc/login','POST',body);
     API_TOKEN=result.token;sessionStorage.setItem('gpc_token',API_TOKEN);GPC_INITIALIZED=true;applyState(result.state,result.version);
     const actor=result.actor;me=actor.kind==='owner'?'owner':actor.id;sessionStorage.setItem('gpc_me',me);go('');route();
   }catch(e){err(e.message)}
 }
 
 const tl=(c,v,l,h,s)=>`<a class="t ${c}" onclick="go('${h}')"><b>${v}</b><span>${l}</span>${s?'<small>'+s+'</small>':''}</a>`;
-const recRow=r=>`<div class="rec" onclick="go('r/${r.id}')"><div><b>${esc(r.name.toUpperCase())}</b><small>${esc(fd(r.date))} &middot; ${esc(r.items.map(x=>x.n).join(', '))}</small><small>${esc(r.agent||'Owner')}</small></div><div style="text-align:right"><div class="no">${esc(noTxt(r))}</div><small>${money(tot(r))}</small></div></div>`;
+const recRow=r=>`<div class="rec" onclick="go('r/${r.id}')"><div><b>${esc(r.name.toUpperCase())}</b><small>${esc(fd(r.date))} &middot; ${esc(r.items.map(x=>x.n).join(', '))}</small><small>${esc(agn(r))}</small></div><div style="text-align:right"><div class="no">${esc(noTxt(r))}</div><small>${money(tot(r))}</small></div></div>`;
 function vDash(){
   const S=mine().filter(s=>!s.sold),rt=myR().filter(r=>r.date===today()),aged=S.filter(s=>age(s)>AGED).length;
   const owed=O()?DB.agents.reduce((s,a)=>s+bal(a.id),0):bal(me),sales=tl('b3',rt.length,'Sales today','sales',money(rt.reduce((s,r)=>s+tot(r),0)));
   const T=O()?tl('b1',S.filter(s=>!s.ag).length,'In shop','stock')+tl('b2',S.filter(s=>s.ag).length,'With agents','stock')+sales+tl('b4',money(owed),'Commission owed','com')+tl('b6',aged,'Aged stock','stock',AGED+'+ days unsold')+tl('b5',DB.agents.filter(a=>a.on).length,'Active agents','agents')
    :tl('b1',S.length,'My stock','stock')+sales+tl('b4',money(owed),'Commission owed','com')+tl('b6',aged,'Aged stock','stock',AGED+'+ days unsold');
   const L=myR().slice(-5).reverse();
-  page(O()?'Owner dashboard':'My dashboard',`<div class="tiles">${T}</div><h3 class="mu" style="margin-bottom:10px">Latest sales</h3>`+(L.length?L.map(recRow).join(''):'<p class="empty">No sales yet. Start with New sale.</p>'));
+  page(O()?'Admin dashboard':'My dashboard',`<div class="tiles">${T}</div><h3 class="mu" style="margin-bottom:10px">Latest sales</h3>`+(L.length?L.map(recRow).join(''):'<p class="empty">No sales yet. Start with New sale.</p>'));
 }
 
 function vStock(){
   const L=mine().slice().sort((a,b)=>a.sold-b.sold||b.added-a.added);
-  let h=O()?`<div class="box"><h3>Add phone</h3><label for="sn2">Phone name</label><input id="sn2" placeholder="e.g. Samsung A08 64/4GB" autocomplete="off"><label for="sp">Selling price (UGX)</label><input id="sp" type="number" inputmode="numeric" min="1"><label for="ss">Serial number (up to 16 digits)</label><input id="ss" inputmode="numeric" maxlength="16" autocomplete="off"><div class="err" id="err"></div><button class="btn" onclick="addStock()">Add to stock</button></div>`:'';
-  h+=L.length?L.map(s=>`<div class="item"><div><b>${esc(s.n)}</b><small>${s.sn?'S/N '+esc(s.sn)+' &middot; ':''}${money(s.price)}</small><small>${s.sold?'Sold':s.ag?'With '+esc(agName(s.ag)):'In shop'}${!s.sold&&age(s)>AGED?' &middot; <span class="age">'+Math.floor(age(s))+' days unsold</span>':''}</small></div>${O()&&!s.sold?`<div class="acts"><select onchange="alloc(${s.id},this.value)" aria-label="Location of ${esc(s.n)}"><option value="">In shop</option>${DB.agents.map(a=>`<option value="${a.id}"${s.ag===a.id?' selected':''}>${esc(a.name)}${a.on?'':' (off)'}</option>`).join('')}</select><button class="btn r" onclick="delStock(${s.id})">Delete</button></div>`:''}</div>`).join(''):`<p class="empty">${O()?'No phones yet. Add the first one above.':'No phones allocated to you yet. Ask the owner to allocate stock.'}</p>`;
-  page(O()?'Stock':'My stock',h);
+  let h=L.length?L.map(s=>`<div class="item"><div><b>${esc(s.n)}</b><small>${s.sn?'S/N '+esc(s.sn)+' &middot; ':''}${money(s.price)}</small><small>${s.sold?'Sold':s.ag?'With '+esc(agName(s.ag)):'In shop'}${!s.sold&&age(s)>AGED?' &middot; <span class="age">'+Math.floor(age(s))+' days unsold</span>':''}</small></div>${O()&&!s.sold?`<div class="acts"><select onchange="alloc(${s.id},this.value)" aria-label="Location of ${esc(s.n)}"><option value="">In shop</option>${DB.agents.map(a=>`<option value="${a.id}"${s.ag===a.id?' selected':''}>${esc(a.name)}${a.on?'':' (off)'}</option>`).join('')}</select><button class="btn r" onclick="delStock(${s.id})">Delete</button></div>`:''}</div>`).join(''):`<p class="empty">${O()?'No phones yet. Tap Add phone to add the first one.':'No phones allocated to you yet. Ask the owner to allocate stock.'}</p>`;
+  page(O()?'Stock':'My stock',h,O()?'<button class="btn sm" onclick="stockForm()">+ Add phone</button>':'');
 }
+function stockForm(){openSheet('Add phone',`<label for="sn2">Phone name</label><input id="sn2" placeholder="e.g. Samsung A08 64/4GB" autocomplete="off"><label for="sp">Selling price (UGX)</label><input id="sp" type="number" inputmode="numeric" min="1"><label for="ss">Serial number (up to 16 digits)</label><input id="ss" inputmode="numeric" maxlength="16" autocomplete="off"><div class="err" id="err"></div><button class="btn" onclick="addStock()">Add to stock</button>`)}
 function addStock(){
   const n=$('sn2').value.trim(),p=Math.round(+$('sp').value),sn=$('ss').value.replace(/\D/g,'').slice(0,16);
   if(!n||!(p>0))return err('Enter the phone name and selling price.');
   if(sn&&DB.stock.some(s=>s.sn===sn))return err('That serial number is already in stock.');
-  DB.stock.push({id:uid(),n,sn,price:p,added:Date.now(),at:Date.now(),ag:null,sold:false});saveDB()&&vStock();
+  DB.stock.push({id:uid(),n,sn,price:p,added:Date.now(),at:Date.now(),ag:null,sold:false});saveDB();closeSheet();vStock();
 }
 function alloc(id,v){const s=DB.stock.find(x=>x.id===id);s.ag=v?+v:null;s.at=Date.now();saveDB()&&vStock()}
 function delStock(id){const s=DB.stock.find(x=>x.id===id);if(confirm('Delete '+s.n+' from stock? This cannot be undone.')){DB.stock=DB.stock.filter(x=>x.id!==id);saveDB()&&vStock()}}
 
 function vAgents(){
+  page('Agents',(DB.agents.length?DB.agents.map(a=>`<div class="item"><div><b>${esc(a.name)}</b> ${a.on?'':'<span class="age">Deactivated</span>'}<small>${esc(a.user)} &middot; ${esc(a.phone)}</small><small>${money(a.rate)} per phone &middot; owed ${money(bal(a.id))}</small></div><div class="acts"><button class="btn g sm" onclick="resetPw(${a.id})">Reset password</button><button class="btn r" onclick="toggleAg(${a.id})">${a.on?'Deactivate':'Activate'}</button></div></div>`).join(''):'<p class="empty">No agents yet. Tap Add agent to create the first one.</p>'),'<button class="btn sm" onclick="agentForm()">+ Add agent</button>');
+}
+function agentForm(){
   const f=(i,l,x)=>`<label for="${i}">${l}</label><input id="${i}" ${x||''} autocomplete="off">`;
-  page('Agents',`<div class="box"><h3>New agent</h3>${f('an','Full name')}${f('ap','Phone','type="tel"')}${f('au','Username','autocapitalize="none"')}${f('apw','Password (8+ characters)')}${f('ar','Commission per phone (UGX)','type="number" inputmode="numeric" min="0"')}<div class="err" id="err"></div><button class="btn" onclick="addAgent()">Create agent</button></div>`+(DB.agents.length?DB.agents.map(a=>`<div class="item"><div><b>${esc(a.name)}</b> ${a.on?'':'<span class="age">Deactivated</span>'}<small>${esc(a.user)} &middot; ${esc(a.phone)}</small><small>${money(a.rate)} per phone &middot; owed ${money(bal(a.id))}</small></div><div class="acts"><button class="btn g sm" onclick="resetPw(${a.id})">Reset password</button><button class="btn r" onclick="toggleAg(${a.id})">${a.on?'Deactivate':'Activate'}</button></div></div>`).join(''):'<p class="empty">No agents yet. Create the first agent above.</p>'));
+  openSheet('Add agent',`${f('an','Full name')}${f('ap','Phone','type="tel"')}${f('au','Username','autocapitalize="none"')}${f('apw','Password (8+ characters)')}${f('ar','Commission per phone (UGX)','type="number" inputmode="numeric" min="0"')}<div class="err" id="err"></div><button class="btn" onclick="addAgent()">Create agent</button>`);
 }
 async function addAgent(){
   const name=$('an').value.trim(),phone=$('ap').value.trim(),user=$('au').value.trim().toLowerCase(),pw=$('apw').value,rate=Math.round(+$('ar').value||0);
   if(!name||!phone||!user)return err('Enter the name, phone and username.');
-  if(!/^[a-z0-9._-]{3,}$/.test(user)||user==='owner'||DB.agents.some(a=>a.user===user))return err('Choose a different username: 3+ letters or numbers, not already used.');
+  if(!/^[a-z0-9._-]{3,}$/.test(user)||['owner','admin'].includes(user)||(DB.admin&&DB.admin.user===user)||DB.agents.some(a=>a.user===user))return err('Choose a different username: 3+ letters or numbers, not already used.');
   if(pw.length<8)return err('The password needs at least 8 characters.');
-  try{await api('/api/gpc/agents','POST',{name,phone,user,password:pw,rate});await loadRemoteState();vAgents()}
+  try{await api('/api/gpc/agents','POST',{name,phone,user,password:pw,rate});await loadRemoteState();closeSheet();vAgents()}
   catch(e){err(e.message)}
 }
 async function resetPw(id){const a=DB.agents.find(x=>x.id===id),p=prompt('New password for '+a.name+' (8+ characters)');if(p===null)return;if(p.length<8)return alert('The password needs at least 8 characters.');try{await api('/api/gpc/agents/'+id+'/password','POST',{password:p});await loadRemoteState();alert('Password reset. Give the new password to '+a.name+'.')}catch(e){alert(e.message)}}
@@ -208,7 +232,7 @@ function genSale(){
   keep();const name=CU.n.trim(),phone=CU.p.trim();
   if(!name||!phone)return err('Enter the customer name and contact.');
   if(!cart.length)return err('Add at least one phone.');
-  const a=ag(),r={id:uid(),no:nextNo(),name,phone,date:today(),time:new Date().toTimeString().slice(0,5),agent:a?a.name:'Owner',aid:a?a.id:'owner',pay:$('pay').value,items:cart.map(c=>({n:c.n,price:c.price,sn:c.sn,sid:c.id})),com:a?a.rate*cart.length:0};
+  const a=ag(),r={id:uid(),no:nextNo(),name,phone,date:today(),time:new Date().toTimeString().slice(0,5),agent:a?a.name:'Admin',aid:a?a.id:'owner',pay:$('pay').value,items:cart.map(c=>({n:c.n,price:c.price,sn:c.sn,sid:c.id})),com:a?a.rate*cart.length:0};
   const all=R();all.push(r);
   if(!saveR(all))return err('Could not save on this device. Free some storage and try again.');
   cart.forEach(c=>{DB.stock.find(s=>s.id===c.id).sold=true});saveDB();cart=[];CU={n:'',p:'',pay:0};go('r/'+r.id);
@@ -219,17 +243,17 @@ const setF=(k,v)=>{F[k]=v;vSales()};
 function vSales(){
   cur=myR().filter(r=>(!F.a||String(r.aid||'owner')===F.a)&&(!F.f||r.date>=F.f)&&(!F.t||r.date<=F.t)).slice().reverse();
   const g=cur.reduce((s,r)=>s+tot(r),0),c=cur.reduce((s,r)=>s+(r.com||0),0);
-  page(O()?'Sales register':'My sales',`<div class="box noprint"><h3>Filter</h3>${O()?`<label for="fa">Agent</label><select id="fa" onchange="setF('a',this.value)"><option value="">All agents</option><option value="owner"${F.a==='owner'?' selected':''}>Owner</option>${DB.agents.map(a=>`<option value="${a.id}"${F.a==a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}<label for="ff">From</label><input id="ff" type="date" value="${F.f}" onchange="setF('f',this.value)"><label for="ft">To</label><input id="ft" type="date" value="${F.t}" onchange="setF('t',this.value)"><div class="row"><button class="btn g" onclick="csv()">Export CSV</button><button class="btn g" onclick="window.print()">Print</button></div></div><div class="sum"><span>${cur.length} sale${cur.length==1?'':'s'}</span><span>${money(g)}</span></div>${O()?`<p class="mu" style="margin:-6px 0 14px">Commission on these sales: ${money(c)}</p>`:''}`+(cur.length?cur.map(recRow).join(''):'<p class="empty">No sales match these filters.</p>'));
+  page(O()?'Sales register':'My sales',`<div class="box noprint"><h3>Filter</h3>${O()?`<label for="fa">Agent</label><select id="fa" onchange="setF('a',this.value)"><option value="">All agents</option><option value="owner"${F.a==='owner'?' selected':''}>Admin</option>${DB.agents.map(a=>`<option value="${a.id}"${F.a==a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}<label for="ff">From</label><input id="ff" type="date" value="${F.f}" onchange="setF('f',this.value)"><label for="ft">To</label><input id="ft" type="date" value="${F.t}" onchange="setF('t',this.value)"><div class="row"><button class="btn g" onclick="csv()">Export CSV</button><button class="btn g" onclick="window.print()">Print</button></div></div><div class="sum"><span>${cur.length} sale${cur.length==1?'':'s'}</span><span>${money(g)}</span></div>${O()?`<p class="mu" style="margin:-6px 0 14px">Commission on these sales: ${money(c)}</p>`:''}`+(cur.length?cur.map(recRow).join(''):'<p class="empty">No sales match these filters.</p>'));
 }
 function csv(){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"',H=['Receipt','Date','Time','Agent','Customer','Phone','Items','Serials','Payment','Total'];
-  const rows=cur.map(r=>[r.no,r.date,r.time,r.agent||'Owner',r.name,r.phone,r.items.map(x=>x.n).join('; '),r.items.map(x=>x.sn||'').join('; '),r.pay,tot(r)]);
+  const rows=cur.map(r=>[r.no,r.date,r.time,agn(r),r.name,r.phone,r.items.map(x=>x.n).join('; '),r.items.map(x=>x.sn||'').join('; '),r.pay,tot(r)]);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='gpc-sales-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);
 }
 
 function receiptHTML(r){
   const t=tot(r),dots='..........',rows=r.items.map(x=>`<tr><td>${esc(x.n)}${x.sn?'<br>'+esc(x.sn):''}</td><td class="c">1 PC(s)</td><td class="n">${m2(x.price)}</td><td class="n">${m2(x.price)}</td></tr>`).join('');
-  return`<div class="receipt"><div class="hd"><h2>GENTLE PHONE CENTER</h2><div>Address: Mbale, Nakaloke</div><div>Tel: <span style="white-space:nowrap">+256741790880</span> / <span style="white-space:nowrap">+256709834018</span></div></div><hr class="line"><div class="grid"><div><span class="l">Rcpt_No.</span> <span class="v">${esc(noTxt(r))}</span></div><div><span class="l">Date</span> <span class="v">${esc(fd(r.date))}</span></div><div><span class="l">Time.</span> <span class="v">${esc(r.time||dots)}</span></div><div><span class="l">Agent</span> <span class="v">${r.agent?esc(r.agent):dots}</span></div><div class="full l">Customer</div><div class="full"><span class="l">Names</span> <span class="v">${esc(r.name.toUpperCase())}</span></div><div class="full"><span class="l">Phone No</span> <span class="v">${esc(r.phone)}</span></div></div><hr class="line"><table><tr><th>Items</th><th class="c">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>${rows}</table><hr class="line" style="margin-top:0"><div class="gt"><span>Gross_Total:</span><span>${m2(t)}</span></div><div class="pay"><span class="l">Payment:</span> <span class="v">${esc(r.pay)}</span></div><p class="ctr">Goods Once Sold Cannot Be Re-Accepted !</p></div>`;
+  return`<div class="receipt"><div class="hd"><h2>GENTLE PHONE CENTER</h2><div>Address: Mbale, Nakaloke</div><div>Tel: <span style="white-space:nowrap">+256741790880</span> / <span style="white-space:nowrap">+256709834018</span></div></div><hr class="line"><div class="grid"><div><span class="l">Rcpt_No.</span> <span class="v">${esc(noTxt(r))}</span></div><div><span class="l">Date</span> <span class="v">${esc(fd(r.date))}</span></div><div><span class="l">Time.</span> <span class="v">${esc(r.time||dots)}</span></div><div><span class="l">Agent</span> <span class="v">${r.agent?esc(agn(r)):dots}</span></div><div class="full l">Customer</div><div class="full"><span class="l">Names</span> <span class="v">${esc(r.name.toUpperCase())}</span></div><div class="full"><span class="l">Phone No</span> <span class="v">${esc(r.phone)}</span></div></div><hr class="line"><table><tr><th>Items</th><th class="c">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>${rows}</table><hr class="line" style="margin-top:0"><div class="gt"><span>Gross_Total:</span><span>${m2(t)}</span></div><div class="pay"><span class="l">Payment:</span> <span class="v">${esc(r.pay)}</span></div><p class="ctr">Goods Once Sold Cannot Be Re-Accepted !</p></div>`;
 }
 function vRcpt(id){
   const r=myR().find(x=>x.id==id);if(!r)return go('');
