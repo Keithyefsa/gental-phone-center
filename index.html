@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0A1634">
 <meta name="description" content="Gentle Phone Center sales, stock, agent commissions and electronic receipts.">
 <link rel="canonical" href="https://gpc.yefsatech.online/">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GPC Receipts">
+<meta name="apple-mobile-web-app-title" content="GPC">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('gpc_theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <title>Gentle Phone Center | Electronic Receipts</title>
 <style>
@@ -77,7 +77,7 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 .install img{border-radius:10px}.install .tx{flex:1;min-width:150px}.install .tx b{display:block}.install .tx span{color:var(--mu);font-size:13px}
 .install .ia{display:flex;gap:8px;margin-left:auto}.install .btn{width:auto;margin:0;padding:10px 16px}
 .top .btn.sm{margin-left:auto}
-.ld{position:fixed;inset:0;z-index:100;display:grid;place-items:center;align-content:center;background:var(--bg);opacity:.97}
+.ld{position:fixed;inset:0;z-index:100;display:grid;place-items:center;align-content:center;background:var(--bg);color:var(--tx);opacity:.97}
 .ld p{font-size:22px;font-weight:600;text-align:center;margin-bottom:18px}
 .ld .bar{width:min(320px,72vw);height:6px;border-radius:99px;background:var(--bd);overflow:hidden}
 .ld .bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#38bdf8);animation:ldm 1.1s ease-in-out infinite}
@@ -92,7 +92,7 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
-<header class="hd2"><button id="mb" class="theme" type="button" aria-label="Open menu" onclick="drawer(1)" hidden>&#9776;</button><b>GENTLE PHONE CENTER</b><button id="themeBtn" class="theme" type="button"></button></header>
+<header class="hd2"><button id="mb" class="theme" type="button" aria-label="Open menu" onclick="drawer(1)" hidden>&#9776;</button><b>GENTLE PHONE CENTER</b><button id="installBtn" class="btn g sm" aria-label="Install GPC app" title="Install GPC app">Install app</button><button id="themeBtn" class="theme" type="button"></button></header>
 <div class="bk" onclick="drawer(0)"></div><nav class="dr" id="dr" aria-label="Menu"></nav>
 <main id="app"></main>
 <div class="ld" id="ld" role="status" aria-live="polite"><div><p>Loading...</p><div class="bar"><i></i></div></div></div>
@@ -148,21 +148,23 @@ function route(){
   const V={stock:vStock,sale:vSale,sales:vSales,com:vCom,agents:O()?vAgents:vDash,r:()=>vRcpt(id)};
   (V[p]||vDash)();window.scrollTo(0,0);
   const M=O()?[['','Dashboard'],['stock','Stock'],['agents','Agents'],['sale','New sale'],['sales','Sales register'],['com','Commissions']]:[['','Dashboard'],['stock','My stock'],['sale','New sale'],['sales','My sales'],['com','My commission']];
-  $('dr').innerHTML=`<div class="me">Signed in as <b>${O()?'Admin':esc(ag().name)}</b>${O()&&DB.admin?'<br><small>'+esc(DB.admin.user)+(DB.admin.email?' &middot; '+esc(DB.admin.email):'')+'</small>':''}</div>`+M.map(([h,t])=>`<a class="${(p||'')===h?'on':''}" onclick="go('${h}')">${t}</a>`).join('')+'<button class="btn g" onclick="out()">Sign out</button>';
+  $('dr').innerHTML=`<div class="me">Signed in as <b>${O()?'Admin':esc(ag().name)}</b>${O()&&DB.admin?'<br><small>'+esc(DB.admin.name||'')+' &middot; '+esc(DB.admin.email||'')+'</small><br><button class="btn g sm" onclick="adminProfile()">Edit profile</button>':''}</div>`+M.map(([h,t])=>`<a class="${(p||'')===h?'on':''}" onclick="go('${h}')">${t}</a>`).join('')+'<a onclick="agreementView()">Agent Agreement</a><button class="btn g" onclick="out()">Sign out</button>';
 }
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&['lu','lp','lp2'].includes(e.target.id))doLogin()});
 
 function loginView(){
   const f=!GPC_INITIALIZED;
-  $('app').innerHTML=`<h1>GENTLE PHONE CENTER</h1><p class="sub">${f?'SET UP ADMIN ACCESS':'SIGN IN'}</p><div class="box">${f?'<p class="mu">Create the admin account. You can sign in with this username or email.</p><label for="lu">Username</label><input id="lu" value="admin" autocomplete="username" autocapitalize="none"><label for="le">Email (optional)</label><input id="le" type="email" autocomplete="email" autocapitalize="none">':'<label for="lu">Username / email</label><input id="lu" autocomplete="username" autocapitalize="none">'}<label for="lp">${f?'New password (8+ characters)':'Password'}</label><input id="lp" type="password" autocomplete="${f?'new-password':'current-password'}">${f?'<label for="lp2">Confirm password</label><input id="lp2" type="password" autocomplete="new-password">':''}<label class="chk"><input type="checkbox" onchange="['lp','lp2'].forEach(i=>{const e=$(i);if(e)e.type=this.checked?'text':'password'})">Show password</label><div class="err" id="err" role="alert"></div><button class="btn" onclick="doLogin()">${f?'Create admin account':'Sign in'}</button></div>`;
+  $('app').innerHTML=`<h1>GENTLE PHONE CENTER</h1><p class="sub">${f?'SET UP ADMIN ACCESS':'SIGN IN'}</p><div class="box">${f?'<p class="mu">Create the GPC admin account with a unique email address.</p><label for="ln">Admin full name</label><input id="ln" autocomplete="name"><label for="lu">Email address</label><input id="lu" type="email" autocomplete="email" autocapitalize="none">':'<label for="lu">Email address</label><input id="lu" type="email" autocomplete="username" autocapitalize="none">'}<label for="lp">${f?'New password (8+ characters)':'Password'}</label><input id="lp" type="password" autocomplete="${f?'new-password':'current-password'}">${f?'<label for="lp2">Confirm password</label><input id="lp2" type="password" autocomplete="new-password">':''}<label class="chk"><input type="checkbox" onchange="['lp','lp2'].forEach(i=>{const e=$(i);if(e)e.type=this.checked?'text':'password'})">Show password</label><div class="err" id="err" role="alert"></div><button class="btn" onclick="doLogin()">${f?'Create admin account':'Sign in'}</button></div>`;
 }
 async function doLogin(){
   const p=$('lp').value,setup=!GPC_INITIALIZED;
   if(p.length<8)return err('Password must contain at least 8 characters.');
   if(setup&&p!==$('lp2').value)return err('Enter the same password twice.');
-  const body={username:$('lu').value.trim().toLowerCase(),password:p,setup_owner:setup};
-  if(setup)body.email=$('le').value.trim().toLowerCase();
+  const body={email:$('lu').value.trim().toLowerCase(),password:p,setup_owner:setup};
+  if(setup)body.name=$('ln').value.trim();
+  if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(body.email))return err('Enter a valid email address.');
+  if(setup&&!body.name)return err('Enter the admin full name.');
   try{
     const result=await api('/api/gpc/login','POST',body);
     API_TOKEN=result.token;sessionStorage.setItem('gpc_token',API_TOKEN);GPC_INITIALIZED=true;applyState(result.state,result.version);
@@ -183,32 +185,33 @@ function vDash(){
 
 function vStock(){
   const L=mine().slice().sort((a,b)=>a.sold-b.sold||b.added-a.added);
-  let h=L.length?L.map(s=>`<div class="item"><div><b>${esc(s.n)}</b><small>${s.sn?'S/N '+esc(s.sn)+' &middot; ':''}${money(s.price)}</small><small>${s.sold?'Sold':s.ag?'With '+esc(agName(s.ag)):'In shop'}${!s.sold&&age(s)>AGED?' &middot; <span class="age">'+Math.floor(age(s))+' days unsold</span>':''}</small></div>${O()&&!s.sold?`<div class="acts"><select onchange="alloc(${s.id},this.value)" aria-label="Location of ${esc(s.n)}"><option value="">In shop</option>${DB.agents.map(a=>`<option value="${a.id}"${s.ag===a.id?' selected':''}>${esc(a.name)}${a.on?'':' (off)'}</option>`).join('')}</select><button class="btn r" onclick="delStock(${s.id})">Delete</button></div>`:''}</div>`).join(''):`<p class="empty">${O()?'No phones yet. Tap Add phone to add the first one.':'No phones allocated to you yet. Ask the owner to allocate stock.'}</p>`;
+  let h=L.length?L.map(s=>`<div class="item"><div><b>${esc(s.n)}</b><small>${s.sn?'S/N '+esc(s.sn)+' &middot; ':''}${money(s.price)} &middot; Commission ${money(s.commission||0)}</small><small>${s.sold?'Sold':s.ag?'With '+esc(agName(s.ag)):'In shop'}${!s.sold&&age(s)>AGED?' &middot; <span class="age">'+Math.floor(age(s))+' days unsold</span>':''}</small></div>${O()&&!s.sold?`<div class="acts"><select onchange="alloc(${s.id},this.value)" aria-label="Location of ${esc(s.n)}"><option value="">In shop</option>${DB.agents.map(a=>`<option value="${a.id}"${s.ag===a.id?' selected':''}>${esc(a.name)}${a.on?'':' (off)'}</option>`).join('')}</select><button class="btn r" onclick="delStock(${s.id})">Delete</button></div>`:''}</div>`).join(''):`<p class="empty">${O()?'No phones yet. Tap Add phone to add the first one.':'No phones allocated to you yet. Ask the owner to allocate stock.'}</p>`;
   page(O()?'Stock':'My stock',h,O()?'<button class="btn sm" onclick="stockForm()">+ Add phone</button>':'');
 }
-function stockForm(){openSheet('Add phone',`<label for="sn2">Phone name</label><input id="sn2" placeholder="e.g. Samsung A08 64/4GB" autocomplete="off"><label for="sp">Selling price (UGX)</label><input id="sp" type="number" inputmode="numeric" min="1"><label for="ss">Serial number (up to 16 digits)</label><input id="ss" inputmode="numeric" maxlength="16" autocomplete="off"><div class="err" id="err"></div><button class="btn" onclick="addStock()">Add to stock</button>`)}
+function stockForm(){openSheet('Add phone',`<label for="sn2">Phone name</label><input id="sn2" placeholder="e.g. Samsung A08 64/4GB" autocomplete="off"><label for="sp">Selling price (UGX)</label><input id="sp" type="number" inputmode="numeric" min="1"><label for="ss">Serial number (14 to 16 digits)</label><input id="ss" inputmode="numeric" maxlength="16" autocomplete="off"><label for="sc">Commission for this phone (UGX)</label><input id="sc" type="number" inputmode="numeric" min="0" value="0"><div class="err" id="err"></div><button class="btn" onclick="addStock()">Add to stock</button>`)}
 function addStock(){
-  const n=$('sn2').value.trim(),p=Math.round(+$('sp').value),sn=$('ss').value.replace(/\D/g,'').slice(0,16);
+  const n=$('sn2').value.trim(),p=Math.round(+$('sp').value),sn=$('ss').value.replace(/\D/g,'').slice(0,16),commission=Math.max(0,Math.round(+$('sc').value||0));
   if(!n||!(p>0))return err('Enter the phone name and selling price.');
+  if(sn&&(sn.length<14||sn.length>16))return err('Serial number must contain 14 to 16 digits.');
   if(sn&&DB.stock.some(s=>s.sn===sn))return err('That serial number is already in stock.');
-  DB.stock.push({id:uid(),n,sn,price:p,added:Date.now(),at:Date.now(),ag:null,sold:false});saveDB();closeSheet();vStock();
+  DB.stock.push({id:uid(),n,sn,price:p,commission,added:Date.now(),at:Date.now(),ag:null,sold:false});saveDB();closeSheet();vStock();
 }
 function alloc(id,v){const s=DB.stock.find(x=>x.id===id);s.ag=v?+v:null;s.at=Date.now();saveDB()&&vStock()}
 function delStock(id){const s=DB.stock.find(x=>x.id===id);if(confirm('Delete '+s.n+' from stock? This cannot be undone.')){DB.stock=DB.stock.filter(x=>x.id!==id);saveDB()&&vStock()}}
 
 function vAgents(){
-  page('Agents',(DB.agents.length?DB.agents.map(a=>`<div class="item"><div><b>${esc(a.name)}</b> ${a.on?'':'<span class="age">Deactivated</span>'}<small>${esc(a.user)} &middot; ${esc(a.phone)}</small><small>${money(a.rate)} per phone &middot; owed ${money(bal(a.id))}</small></div><div class="acts"><button class="btn g sm" onclick="resetPw(${a.id})">Reset password</button><button class="btn r" onclick="toggleAg(${a.id})">${a.on?'Deactivate':'Activate'}</button></div></div>`).join(''):'<p class="empty">No agents yet. Tap Add agent to create the first one.</p>'),'<button class="btn sm" onclick="agentForm()">+ Add agent</button>');
+  page('Agents',(DB.agents.length?DB.agents.map(a=>`<div class="item"><div><b>${esc(a.name)}</b> ${a.on?'':'<span class="age">Deactivated</span>'}<small>${esc(a.email||a.user)} &middot; ${esc(a.phone)}</small><small>${money(a.rate)} per phone &middot; owed ${money(bal(a.id))}</small></div><div class="acts"><button class="btn g sm" onclick="resetPw(${a.id})">Reset password</button><button class="btn r" onclick="toggleAg(${a.id})">${a.on?'Deactivate':'Activate'}</button></div></div>`).join(''):'<p class="empty">No agents yet. Tap Add agent to create the first one.</p>'),'<button class="btn sm" onclick="agentForm()">+ Add agents</button>');
 }
 function agentForm(){
   const f=(i,l,x)=>`<label for="${i}">${l}</label><input id="${i}" ${x||''} autocomplete="off">`;
-  openSheet('Add agent',`${f('an','Full name')}${f('ap','Phone','type="tel"')}${f('au','Username','autocapitalize="none"')}${f('apw','Password (8+ characters)')}${f('ar','Commission per phone (UGX)','type="number" inputmode="numeric" min="0"')}<div class="err" id="err"></div><button class="btn" onclick="addAgent()">Create agent</button>`);
+  openSheet('Add agent',`${f('an','Full name')}${f('ap','Phone','type="tel"')}${f('ae','Email address','type="email" autocapitalize="none"')}${f('apw','Password (8+ characters)')}${f('ar','Commission per phone (UGX)','type="number" inputmode="numeric" min="0"')}<div class="err" id="err"></div><button class="btn" onclick="addAgent()">Create agent</button>`);
 }
 async function addAgent(){
-  const name=$('an').value.trim(),phone=$('ap').value.trim(),user=$('au').value.trim().toLowerCase(),pw=$('apw').value,rate=Math.round(+$('ar').value||0);
-  if(!name||!phone||!user)return err('Enter the name, phone and username.');
-  if(!/^[a-z0-9._-]{3,}$/.test(user)||['owner','admin'].includes(user)||(DB.admin&&DB.admin.user===user)||DB.agents.some(a=>a.user===user))return err('Choose a different username: 3+ letters or numbers, not already used.');
+  const name=$('an').value.trim(),phone=$('ap').value.trim(),email=$('ae').value.trim().toLowerCase(),pw=$('apw').value,rate=Math.round(+$('ar').value||0);
+  if(!name||!phone||!email)return err('Enter the name, phone and email address.');
+  if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)||(DB.admin&&DB.admin.email===email)||DB.agents.some(a=>(a.email||a.user)===email))return err('Enter a unique valid email address.');
   if(pw.length<8)return err('The password needs at least 8 characters.');
-  try{await api('/api/gpc/agents','POST',{name,phone,user,password:pw,rate});await loadRemoteState();closeSheet();vAgents()}
+  try{await api('/api/gpc/agents','POST',{name,phone,email,password:pw,rate});await loadRemoteState();closeSheet();vAgents()}
   catch(e){err(e.message)}
 }
 async function resetPw(id){const a=DB.agents.find(x=>x.id===id),p=prompt('New password for '+a.name+' (8+ characters)');if(p===null)return;if(p.length<8)return alert('The password needs at least 8 characters.');try{await api('/api/gpc/agents/'+id+'/password','POST',{password:p});await loadRemoteState();alert('Password reset. Give the new password to '+a.name+'.')}catch(e){alert(e.message)}}
@@ -218,21 +221,21 @@ let cart=[],CU={n:'',p:'',pay:0};
 const keep=()=>{if($('cn'))CU={n:$('cn').value,p:$('cp').value,pay:$('pay').selectedIndex}};
 function vSale(){
   const av=mine().filter(s=>!s.sold&&(!O()||!s.ag)&&!cart.some(c=>c.id===s.id));
-  page('New sale',`<div class="box"><h3>Customer</h3><label for="cn">Name</label><input id="cn" value="${esc(CU.n)}" autocomplete="off" autocapitalize="characters"><label for="cp">Contact</label><input id="cp" type="tel" inputmode="tel" value="${esc(CU.p)}" placeholder="07..." autocomplete="off"></div><div class="box"><h3>Phones</h3>${cart.map((c,i)=>`<div class="item"><div><b>${esc(c.n)}</b><small>${money(c.price)}${c.sn?' &middot; S/N '+esc(c.sn):''}</small></div><button class="btn r" onclick="keep();cart.splice(${i},1);vSale()">Remove</button></div>`).join('')}${av.length?`<label for="sel">Choose a phone</label><select id="sel" onchange="pick()"><option value="">Select from stock</option>${av.map(s=>`<option value="${s.id}">${esc(s.n)}${s.sn?' &middot; '+esc(s.sn):''}</option>`).join('')}</select><label for="spr">Selling price (UGX)</label><input id="spr" type="number" inputmode="numeric"><button class="btn g" onclick="addCart()">Add to receipt</button>`:`<p class="empty">${cart.length?'No more phones in stock.':O()?'No phones in the shop. Add stock first.':'No phones allocated to you. Ask the owner to allocate stock.'}</p>`}</div><div class="box"><h3>Payment</h3><select id="pay"><option>cash</option><option>mobile money</option><option>card</option></select></div><div class="err" id="err" role="alert"></div><button class="btn" onclick="genSale()">Generate receipt</button>`);
+  page('New sale',`<div class="box"><h3>Customer</h3><label for="cn">Name</label><input id="cn" value="${esc(CU.n)}" autocomplete="off" autocapitalize="characters"><label for="cp">Contact</label><input id="cp" type="tel" inputmode="tel" value="${esc(CU.p)}" placeholder="07..." autocomplete="off"></div><div class="box"><h3>Phones</h3>${cart.map((c,i)=>`<div class="item"><div><b>${esc(c.n)}</b><small>${money(c.price)}${c.sn?' &middot; S/N '+esc(c.sn):''} &middot; Commission ${money(c.commission||0)}</small></div><button class="btn r" onclick="keep();cart.splice(${i},1);vSale()">Remove</button></div>`).join('')}${av.length?`<label for="sel">Choose a phone</label><select id="sel" onchange="pick()"><option value="">Select from stock</option>${av.map(s=>`<option value="${s.id}">${esc(s.n)}${s.sn?' &middot; '+esc(s.sn):''}</option>`).join('')}</select><label for="spr">Selling price (UGX)</label><input id="spr" type="number" inputmode="numeric"><button class="btn g" onclick="addCart()">Add to receipt</button>`:`<p class="empty">${cart.length?'No more phones in stock.':O()?'No phones in the shop. Add stock first.':'No phones allocated to you. Ask the owner to allocate stock.'}</p>`}</div><div class="box"><h3>Payment</h3><select id="pay"><option>cash</option><option>mobile money</option><option>card</option></select></div><div class="err" id="err" role="alert"></div><button class="btn" onclick="genSale()">Generate receipt</button>`);
   $('pay').selectedIndex=CU.pay;
 }
 function pick(){const s=DB.stock.find(x=>x.id==$('sel').value);$('spr').value=s?s.price:''}
 function addCart(){
   const s=DB.stock.find(x=>x.id==$('sel').value),p=Math.round(+$('spr').value);
   if(!s||!(p>0))return err('Choose a phone and enter the selling price.');
-  keep();cart.push({id:s.id,n:s.n,sn:s.sn,price:p});vSale();
+  keep();cart.push({id:s.id,n:s.n,sn:s.sn,price:p,commission:Number(s.commission||0)});vSale();
 }
 function nextNo(){let n=NEXTNO||1;const used=new Set(R().map(r=>r.no));while(used.has('RCT-'+String(n).padStart(6,'0')))n++;NEXTNO=n+1;queueSave();return'RCT-'+String(n).padStart(6,'0')}
 function genSale(){
   keep();const name=CU.n.trim(),phone=CU.p.trim();
   if(!name||!phone)return err('Enter the customer name and contact.');
   if(!cart.length)return err('Add at least one phone.');
-  const a=ag(),r={id:uid(),no:nextNo(),name,phone,date:today(),time:new Date().toTimeString().slice(0,5),agent:a?a.name:'Admin',aid:a?a.id:'owner',pay:$('pay').value,items:cart.map(c=>({n:c.n,price:c.price,sn:c.sn,sid:c.id})),com:a?a.rate*cart.length:0};
+  const a=ag(),r={id:uid(),no:nextNo(),name,phone,date:today(),time:new Date().toTimeString().slice(0,5),agent:a?a.name:'Admin',aid:a?a.id:'owner',pay:$('pay').value,items:cart.map(c=>({n:c.n,price:c.price,sn:c.sn,sid:c.id,commission:Number(c.commission||0)})),com:a?cart.reduce((sum,c)=>sum+Number(c.commission||0),0):0};
   const all=R();all.push(r);
   if(!saveR(all))return err('Could not save on this device. Free some storage and try again.');
   cart.forEach(c=>{DB.stock.find(s=>s.id===c.id).sold=true});saveDB();cart=[];CU={n:'',p:'',pay:0};go('r/'+r.id);
@@ -309,5 +312,20 @@ async function initGPC(){
 }
 initGPC();
 </script>
-</body>
+<script>
+let gpcInstallPrompt=null;
+const gpcInstallButton=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();gpcInstallPrompt=e;if(gpcInstallButton)gpcInstallButton.hidden=false;});
+if(gpcInstallButton)gpcInstallButton.addEventListener('click',async()=>{if(gpcInstallPrompt){gpcInstallPrompt.prompt();await gpcInstallPrompt.userChoice;gpcInstallPrompt=null;gpcInstallButton.hidden=true;}else{alert('To install GPC: open your browser menu and choose Install app or Add to Home screen.');}});
+window.addEventListener('appinstalled',()=>{if(gpcInstallButton)gpcInstallButton.hidden=true;});
+</script></body>
 </html>
+
+function agreementView(){
+ page('Agent Agreement',`<div class="box"><h3>Gentle Phone Center Agent Agreement</h3><p>By accepting phone stock, the agent agrees to:</p><ol><li>Keep every allocated phone safe and in good condition.</li><li>Keep serial numbers and stock movements traceable. Do not swap, lend or transfer stock without Admin approval.</li><li>Record every sale accurately with the correct customer, selling price and payment details.</li><li>Never sell, conceal, give away or personally use business stock without permission.</li><li>Earn only the commission assigned to the specific phone sold. Commission belongs to the individual phone, not a flat agent rate.</li><li>Immediately report loss, damage, theft, disputes or stock discrepancies to the Admin.</li><li>Return unsold stock and business property when requested or when the working relationship ends.</li><li>Cooperate with stock counts and account for all phones in your custody and recorded transactions.</li></ol><p>Misuse, unexplained shortages, false records or failure to account for stock may lead to deactivation and further action by the business.</p><p><b>Account:</b> ${esc(O()?'Admin':ag().name)} &nbsp; <b>Date:</b> ${today()}</p></div>`);
+}
+async function adminProfile(){
+ const name=prompt('Admin full name',DB.admin?.name||'');if(name===null)return;
+ const email=prompt('Admin email address',DB.admin?.email||'');if(email===null)return;
+ try{await api('/api/gpc/admin/profile','POST',{name:name.trim(),email:email.trim().toLowerCase()});await loadRemoteState();route();alert('Admin profile updated.')}catch(e){alert(e.message)}
+}
