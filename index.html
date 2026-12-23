@@ -107,7 +107,7 @@ footer a{color:var(--lk);text-decoration:none;font-weight:600}
 const $=id=>document.getElementById(id),AGED=14;
 const API='https://bmy-api.yefsatech.online';
 let API_TOKEN=sessionStorage.getItem('gpc_token')||'',GPC_INITIALIZED=false;
-let DB={owner:null,agents:[],stock:[],pays:[]},RDATA=[],NEXTNO=1,saveChain=Promise.resolve(),saveErrorShown=false,lastSaveError=null,STATE_VERSION=0;
+let DB={owner:null,agents:[],stock:[],pays:[]},RDATA=[],NEXTNO=1,saveChain=Promise.resolve(),lastSaveError=null,STATE_VERSION=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'UGX '+Number(n).toLocaleString('en-US'),m2=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fd=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):d,noTxt=r=>r.no.replace('RCT-','#');
@@ -115,7 +115,7 @@ async function api(path,method='GET',body){loading(1);try{return await api0(path
 async function api0(path,method,body){const h={};if(body)h['Content-Type']='application/json';if(API_TOKEN)h.Authorization='Bearer '+API_TOKEN;let r;try{r=await fetch(API+path,{method,headers:h,body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('Cannot connect to GPC. Check your internet connection.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed ('+r.status+')');return j}
 function applyState(state,version=STATE_VERSION){DB={owner:null,agents:[],stock:[],pays:[],...(state||{})};RDATA=Array.isArray(state?.receipts)?state.receipts:[];NEXTNO=Number(state?.next_no||1);STATE_VERSION=Number(version||1)}
 function snapshot(){return {...DB,receipts:RDATA,next_no:NEXTNO}}
-function queueSave(){if(!API_TOKEN)return true;lastSaveError=null;saveChain=saveChain.then(async()=>{const payload={...snapshot(),_version:STATE_VERSION};const result=await api('/api/gpc/state','PUT',payload);STATE_VERSION=Number(result.version||STATE_VERSION+1)}).catch(e=>{lastSaveError=e;if(!saveErrorShown){saveErrorShown=true;alert('GPC could not save to Neon: '+e.message)} });return true}
+function queueSave(){if(!API_TOKEN)return true;lastSaveError=null;saveChain=saveChain.then(async()=>{const payload={...snapshot(),_version:STATE_VERSION};const result=await api('/api/gpc/state','PUT',payload);STATE_VERSION=Number(result.version||STATE_VERSION+1)}).catch(e=>{lastSaveError=e;alert('GPC could not save: '+e.message);return loadRemoteState().then(route).catch(()=>{}) });return true}
 const saveDB=()=>queueSave();
 const R=()=>RDATA,saveR=a=>{RDATA=a;return true};
 async function loadRemoteState(){const r=await api('/api/gpc/state');applyState(r.state,r.version);me=r.actor?.kind==='owner'?'owner':r.actor?.id; if(me!==null&&me!==undefined)sessionStorage.setItem('gpc_me',me)}
@@ -130,7 +130,7 @@ const earned=a=>R().filter(r=>r.aid===a).reduce((s,r)=>s+(r.com||0),0),paid=a=>D
 const go=v=>{location.hash=v?'#'+v:'#'};
 const err=t=>{$('err').textContent=t};
 function sess(v){sessionStorage.setItem('gpc_me',v);me=v;go('');route()}
-function out(){sessionStorage.removeItem('gpc_me');sessionStorage.removeItem('gpc_token');API_TOKEN='';me=null;go('');route()}
+function out(){sessionStorage.removeItem('gpc_me');sessionStorage.removeItem('gpc_token');API_TOKEN='';me=null;cart=[];CU={n:'',p:'',pay:0};go('');route()}
 function drawer(o){document.body.classList.toggle('open',!!o)}
 function page(t,b,x){$('app').innerHTML=`<div class="top"><h2>${t}</h2>${x||''}</div>`+b}
 
@@ -163,7 +163,7 @@ async function doLogin(){
   if(setup&&p!==$('lp2').value)return err('Enter the same password twice.');
   const body={email:$('lu').value.trim().toLowerCase(),password:p,setup_owner:setup};
   if(setup)body.name=$('ln').value.trim();
-  if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(body.email))return err('Enter a valid email address.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email))return err('Enter a valid email address.');
   if(setup&&!body.name)return err('Enter the admin full name.');
   try{
     const result=await api('/api/gpc/login','POST',body);
@@ -209,7 +209,7 @@ function agentForm(){
 async function addAgent(){
   const name=$('an').value.trim(),phone=$('ap').value.trim(),email=$('ae').value.trim().toLowerCase(),pw=$('apw').value,rate=Math.round(+$('ar').value||0);
   if(!name||!phone||!email)return err('Enter the name, phone and email address.');
-  if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)||(DB.admin&&DB.admin.email===email)||DB.agents.some(a=>(a.email||a.user)===email))return err('Enter a unique valid email address.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||(DB.admin&&DB.admin.email===email)||DB.agents.some(a=>(a.email||a.user)===email))return err('Enter a unique valid email address.');
   if(pw.length<8)return err('The password needs at least 8 characters.');
   try{await api('/api/gpc/agents','POST',{name,phone,email,password:pw,rate});await loadRemoteState();closeSheet();vAgents()}
   catch(e){err(e.message)}
@@ -230,11 +230,12 @@ function addCart(){
   if(!s||!(p>0))return err('Choose a phone and enter the selling price.');
   keep();cart.push({id:s.id,n:s.n,sn:s.sn,price:p,commission:Number(s.commission||0)});vSale();
 }
-function nextNo(){let n=NEXTNO||1;const used=new Set(R().map(r=>r.no));while(used.has('RCT-'+String(n).padStart(6,'0')))n++;NEXTNO=n+1;queueSave();return'RCT-'+String(n).padStart(6,'0')}
+function nextNo(){let n=NEXTNO||1;const used=new Set(R().map(r=>r.no));while(used.has('RCT-'+String(n).padStart(6,'0')))n++;NEXTNO=n+1;return'RCT-'+String(n).padStart(6,'0')}
 function genSale(){
   keep();const name=CU.n.trim(),phone=CU.p.trim();
   if(!name||!phone)return err('Enter the customer name and contact.');
-  if(!cart.length)return err('Add at least one phone.');
+  cart=cart.filter(c=>mine().some(s=>s.id===c.id&&!s.sold&&(!O()||!s.ag)));
+  if(!cart.length){vSale();return err('Add at least one phone that is still in stock.')}
   const a=ag(),r={id:uid(),no:nextNo(),name,phone,date:today(),time:new Date().toTimeString().slice(0,5),agent:a?a.name:'Admin',aid:a?a.id:'owner',pay:$('pay').value,items:cart.map(c=>({n:c.n,price:c.price,sn:c.sn,sid:c.id,commission:Number(c.commission||0)})),com:a?cart.reduce((sum,c)=>sum+Number(c.commission||0),0):0};
   const all=R();all.push(r);
   if(!saveR(all))return err('Could not save on this device. Free some storage and try again.');
