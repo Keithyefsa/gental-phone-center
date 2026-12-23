@@ -318,8 +318,7 @@ const gpcInstallButton=document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();gpcInstallPrompt=e;if(gpcInstallButton)gpcInstallButton.hidden=false;});
 if(gpcInstallButton)gpcInstallButton.addEventListener('click',async()=>{if(gpcInstallPrompt){gpcInstallPrompt.prompt();await gpcInstallPrompt.userChoice;gpcInstallPrompt=null;gpcInstallButton.hidden=true;}else{alert('To install GPC: open your browser menu and choose Install app or Add to Home screen.');}});
 window.addEventListener('appinstalled',()=>{if(gpcInstallButton)gpcInstallButton.hidden=true;});
-</script></body>
-</html>
+
 
 function agreementView(){
  page('Agent Agreement',`<div class="box"><h3>Gentle Phone Center Agent Agreement</h3><p>By accepting phone stock, the agent agrees to:</p><ol><li>Keep every allocated phone safe and in good condition.</li><li>Keep serial numbers and stock movements traceable. Do not swap, lend or transfer stock without Admin approval.</li><li>Record every sale accurately with the correct customer, selling price and payment details.</li><li>Never sell, conceal, give away or personally use business stock without permission.</li><li>Earn only the commission assigned to the specific phone sold. Commission belongs to the individual phone, not a flat agent rate.</li><li>Immediately report loss, damage, theft, disputes or stock discrepancies to the Admin.</li><li>Return unsold stock and business property when requested or when the working relationship ends.</li><li>Cooperate with stock counts and account for all phones in your custody and recorded transactions.</li></ol><p>Misuse, unexplained shortages, false records or failure to account for stock may lead to deactivation and further action by the business.</p><p><b>Account:</b> ${esc(O()?'Admin':ag().name)} &nbsp; <b>Date:</b> ${today()}</p></div>`);
@@ -329,3 +328,5 @@ async function adminProfile(){
  const email=prompt('Admin email address',DB.admin?.email||'');if(email===null)return;
  try{await api('/api/gpc/admin/profile','POST',{name:name.trim(),email:email.trim().toLowerCase()});await loadRemoteState();route();alert('Admin profile updated.')}catch(e){alert(e.message)}
 }
+</script></body>
+</html>
